@@ -701,6 +701,39 @@ export default function TeeViewer(props: Props) {
       controls.enabled = false;
       renderer.domElement.style.touchAction = "pan-y";
     }
+    // Touches outside the canvas (the settings panel on phones) must never turn the garment.
+    // OrbitControls listens for moves on the whole document once a gesture starts and steers with
+    // whatever pointer moved; and if a lift goes missing (iOS drops some), it keeps listening for good.
+    // So: only pointers it is tracking may steer, and a fresh first touch anywhere clears stale ones.
+    type OrbitInternals = {
+      _pointers: number[];
+      _pointerPositions: Record<number, unknown>;
+      _onPointerMove: (e: PointerEvent) => void;
+      _onPointerUp: (e: PointerEvent) => void;
+      state: number;
+    };
+    const orbit = controls as unknown as OrbitInternals;
+    const steer = orbit._onPointerMove;
+    orbit._onPointerMove = (e) => {
+      if (orbit._pointers.includes(e.pointerId)) steer(e);
+    };
+    const doc = renderer.domElement.ownerDocument;
+    const clearStale = (e: PointerEvent) => {
+      if (!e.isPrimary || !orbit._pointers.length) return;
+      for (const id of orbit._pointers) {
+        try {
+          renderer.domElement.releasePointerCapture(id);
+        } catch {}
+      }
+      orbit._pointers.length = 0;
+      orbit._pointerPositions = {};
+      orbit.state = -1;
+      doc.removeEventListener("pointermove", orbit._onPointerMove);
+      doc.removeEventListener("pointerup", orbit._onPointerUp);
+      controls.dispatchEvent({ type: "end" });
+    };
+    doc.addEventListener("pointerdown", clearStale, true);
+
     controls.addEventListener("start", () => {
       if (!S.current) return;
       S.current.targetAzimuth = null;
@@ -864,6 +897,7 @@ export default function TeeViewer(props: Props) {
       io.disconnect();
       renderer.setAnimationLoop(null);
       ro.disconnect();
+      doc.removeEventListener("pointerdown", clearStale, true);
       controls.dispose();
       S.current?.built?.dispose();
       S.current?.knit.dispose();
