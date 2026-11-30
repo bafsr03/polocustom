@@ -23,5 +23,3 @@ npm-debug.log*
 # self-signed dev certificates (pnpm dev:https)
 /certificates/
 
-# internal planning notes (kept local)
-/docs/BLUEPRINT.md
