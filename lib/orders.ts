@@ -3,7 +3,7 @@ import { FITS, SHIPPING, SIZES, TECHNIQUES, type ShipId, type SizeId } from "./c
 import { all, get, put, update } from "./db";
 import type { Design } from "./design";
 import { ownerEmail, sendMail } from "./mail";
-import { createPreference, findOrder, type Payment } from "./mercadopago";
+import { createPreference, findOrder, isTestSeller, type Payment } from "./mercadopago";
 import { addBusinessDays, quote, soles } from "./pricing";
 import { randomCode } from "./session";
 import { ORDER_STATUS, type Actor, type Customer, type Order, type OrderStatus, type Partner } from "./types";
@@ -226,7 +226,10 @@ export async function checkoutUrl(o: Order, site: string) {
       { id: o.code, title: `PoloCustom ${o.code}: ${summary(o)}`.slice(0, 250), quantity: 1, currency_id: "PEN", unit_price: q.subtotal },
       ...(q.shipping ? [{ id: "envio", title: SHIPPING[o.ship].name, quantity: 1, currency_id: "PEN", unit_price: q.shipping }] : []),
     ],
-    payer: { name: first, surname: rest.join(" "), email: o.customer.email, phone: { number: o.customer.phone.replace(/\D/g, "") } },
+    // Test sellers refuse checkouts that carry a real buyer's email, so test mode sends no buyer details.
+    ...(!(await isTestSeller()) && {
+      payer: { name: first, surname: rest.join(" "), email: o.customer.email, phone: { number: o.customer.phone.replace(/\D/g, "") } },
+    }),
     external_reference: o.code,
     statement_descriptor: "POLOCUSTOM",
     ...(isPublic && {

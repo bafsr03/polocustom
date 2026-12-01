@@ -55,6 +55,22 @@ export const createPreference = (body: PreferenceRequest) =>
     body: JSON.stringify(body),
   });
 
+/**
+ * True when the Access Token belongs to a Mercado Pago test seller. Test sellers only accept payments from
+ * test buyers, and Mercado Pago rejects checkouts that carry a real buyer email ("e-mail corporativo"),
+ * so in test mode we leave the buyer's details out of the preference. Cached per server instance.
+ */
+let testSeller: Promise<boolean> | undefined;
+export function isTestSeller() {
+  testSeller ??= mp<{ tags?: string[] }>("/users/me")
+    .then((u) => !!u.tags?.includes("test_user"))
+    .catch(() => {
+      testSeller = undefined;
+      return false;
+    });
+  return testSeller;
+}
+
 export type Payment = {
   id: number;
   status: string;
