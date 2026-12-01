@@ -3,7 +3,7 @@ import { FITS, SHIPPING, SIZES, TECHNIQUES, type ShipId, type SizeId } from "./c
 import { all, get, put, update } from "./db";
 import type { Design } from "./design";
 import { ownerEmail, sendMail } from "./mail";
-import { createPreference, findOrder } from "./mercadopago";
+import { createPreference, findOrder, type Payment } from "./mercadopago";
 import { addBusinessDays, quote, soles } from "./pricing";
 import { randomCode } from "./session";
 import { ORDER_STATUS, type Actor, type Customer, type Order, type OrderStatus, type Partner } from "./types";
@@ -138,23 +138,36 @@ export async function saveOrderNote(code: string, notes: string) {
   });
 }
 
-/** Checks Mercado Pago for an approved payment and confirms the order. Safe to call repeatedly. */
-export async function settle(code: string, paymentId?: string): Promise<boolean> {
+/**
+ * Confirms an order once Mercado Pago holds an approved payment for it. Safe to call repeatedly.
+ * The webhook passes the payment it just read; the order page passes nothing and we search for it.
+ */
+export async function settle(code: string, known?: Payment): Promise<boolean> {
   const order = await getOrder(code);
   if (!order || order.status !== "por_pagar") return false;
-  const payment = await findOrder(order.code);
-  if (!payment || payment.status !== "approved") return false;
+  const payment = known?.status === "approved" ? known : await findOrder(order.code);
+  if (!payment || payment.status !== "approved" || payment.external_reference !== order.code) return false;
   if (Math.abs((payment.transaction_amount ?? 0) - order.quote.total) > 0.5) {
     console.error(`Payment ${payment.id} amount ${payment.transaction_amount} doesn't match order ${order.code} total ${order.quote.total}`);
     return false;
   }
-  const moved = await moveOrder(order.code, "confirmado", "sistema", { note: `Mercado Pago ${paymentId ?? payment.id}` });
+  const moved = await moveOrder(order.code, "confirmado", "sistema", { note: `Mercado Pago ${payment.id}` });
   if (moved) {
     await update<Order>("orders", order.code, (o) => {
       o.payment.mpPaymentId = String(payment.id);
     });
   }
   return !!moved;
+}
+
+/** A paid order whose money went back (refund, chargeback or dispute). Nothing changes on its own: the owner decides. */
+export async function flagReversal(payment: Payment) {
+  const order = payment.external_reference ? await getOrder(payment.external_reference) : null;
+  if (!order || order.payment.mpPaymentId !== String(payment.id)) return;
+  const to = ownerEmail();
+  const text = `Mercado Pago marcó el pago ${payment.id} del pedido ${order.code} como "${payment.status}" (${payment.status_detail ?? "sin detalle"}). Revisa el pedido antes de seguir produciendo.`;
+  console.warn(text);
+  if (to) await sendMail({ to, subject: `Atención: pago ${payment.status} en ${order.code}`, text, html: `<p>${escapeHtml(text)}</p>` });
 }
 
 /** Due date: production days counted from confirmation. */

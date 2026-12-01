@@ -1,4 +1,9 @@
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
+import bordadoImg from "@/assets/tecnicas/bordado.jpg";
+import dtfImg from "@/assets/tecnicas/dtf.jpg";
+import serigrafiaImg from "@/assets/tecnicas/serigrafia.jpg";
+import sublimacionImg from "@/assets/tecnicas/sublimacion.jpg";
 import HeroTee from "@/components/HeroTee";
 import Words from "@/components/Words";
 import { FABRICS, FITS, TECHNIQUES, TIERS } from "@/lib/catalog";
@@ -6,6 +11,12 @@ import { soles } from "@/lib/pricing";
 
 const FROM = FITS.regular.price + TECHNIQUES.dtf.zone.S.price;
 const MAX_OFF = Math.round(TIERS[TIERS.length - 1].off * 100);
+const TECH_PHOTOS: Record<keyof typeof TECHNIQUES, StaticImageData> = {
+  dtf: dtfImg,
+  serigrafia: serigrafiaImg,
+  bordado: bordadoImg,
+  sublimacion: sublimacionImg,
+};
 const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as React.CSSProperties;
 
 const STEPS = [
@@ -67,15 +78,28 @@ export default function Home() {
         <Words as="h2" text="Técnicas" className="title-caps mt-3 text-[clamp(52px,11vw,150px)]" />
       </section>
 
-      {/* Techniques: columns over a slow satin light. */}
+      {/* Techniques: one photo per column under a warm tint, over the satin light while photos load. */}
       <section className="satin text-paper">
         <div className="grid min-h-[86svh] md:grid-cols-4">
           {Object.values(TECHNIQUES).map((t, i) => (
             <div
               key={t.id}
               tabIndex={0}
-              className="group relative flex flex-col items-center justify-center gap-3 border-paper/20 px-6 py-16 text-center outline-none max-md:border-b md:border-l md:first:border-l-0"
+              className="group relative isolate flex flex-col items-center justify-center gap-3 overflow-hidden border-paper/20 px-6 py-16 text-center outline-none max-md:border-b md:border-l md:first:border-l-0"
             >
+              <Image
+                src={TECH_PHOTOS[t.id]}
+                alt=""
+                fill
+                placeholder="blur"
+                // Tall, narrow columns: a landscape photo covers them by height (86svh × 16:9 ≈ 155vh wide).
+                sizes="(min-width: 768px) 155vh, 100vw"
+                className="-z-20 object-cover transition-transform duration-[1200ms] ease-[var(--ease-out)] group-hover:scale-[1.04] group-focus:scale-[1.04]"
+              />
+              <div
+                aria-hidden
+                className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(82_26_9/0.55)_0%,rgb(122_42_16/0.42)_45%,rgb(40_12_4/0.72)_100%)] transition-opacity duration-700 group-hover:opacity-90 group-focus:opacity-90"
+              />
               <h3 className="title-caps text-[clamp(28px,2.5vw,40px)]" data-reveal style={delay(i * 90)}>
                 {t.name}
               </h3>
