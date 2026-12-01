@@ -156,6 +156,7 @@ export async function settle(code: string, known?: Payment): Promise<boolean> {
     await update<Order>("orders", order.code, (o) => {
       o.payment.mpPaymentId = String(payment.id);
     });
+    void notifyPaid(moved, String(payment.id));
   }
   return !!moved;
 }
@@ -190,6 +191,21 @@ export function suggestPartners(order: Order, partners: Partner[], orders: Order
 export function summary(o: Order) {
   const sizes = SIZES.filter((s) => o.sizes[s]).map((s) => `${o.sizes[s]} ${s}`).join(", ");
   return `${o.quote.qty} polo${o.quote.qty === 1 ? "" : "s"} ${FITS[o.design.fit].name.toLowerCase()} · ${TECHNIQUES[o.design.technique].name} · ${sizes}`;
+}
+
+/** Tells the owner the money is in, so the order is ready to assign to a workshop. */
+async function notifyPaid(o: Order, paymentId: string) {
+  const to = ownerEmail();
+  if (!to) return;
+  const site = (process.env.SITE_URL ?? "").replace(/\/$/, "");
+  const lines = [
+    `Pago confirmado: ${o.code} · ${soles(o.quote.total)} (Mercado Pago #${paymentId})`,
+    summary(o),
+    `${o.customer.name}, ${o.customer.phone}, ${o.customer.district}`,
+    "Siguiente paso: asignarlo a un taller.",
+    site ? `${site}/admin/pedidos/${o.code}` : "",
+  ].filter(Boolean);
+  await sendMail({ to, subject: `Pagado ${o.code}: ${soles(o.quote.total)}`, text: lines.join("\n"), html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("") });
 }
 
 async function notifyNewOrder(o: Order) {
