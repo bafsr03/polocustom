@@ -17,15 +17,16 @@ export function Chip({ tone = "neutral", children }: { tone?: Tone; children: Re
 }
 
 /**
- * The PC monogram, drawn from /brand/monogram.svg as a mask so it takes the text colour around it
- * (cocoa on cream, cream on the dark sections).
+ * The PC monogram, drawn from /brand/monogram.svg (or the line version, monogram-outline.svg) as a mask
+ * so it takes the text colour around it (cocoa on cream, cream on the dark sections).
  */
-export function Monogram({ className = "" }: { className?: string }) {
+export function Monogram({ className = "", outline = false }: { className?: string; outline?: boolean }) {
+  const mask = `url(/brand/${outline ? "monogram-outline" : "monogram"}.svg) center / contain no-repeat`;
   return (
     <span
       aria-hidden
-      className={`inline-block aspect-[818/886] bg-current ${className}`}
-      style={{ mask: "url(/brand/monogram.svg) center / contain no-repeat", WebkitMask: "url(/brand/monogram.svg) center / contain no-repeat" }}
+      className={`inline-block bg-current ${outline ? "aspect-[2009/2208]" : "aspect-[1961/2160]"} ${className}`}
+      style={{ mask, WebkitMask: mask }}
     />
   );
 }

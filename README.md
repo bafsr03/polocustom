@@ -87,7 +87,7 @@ lib/files.ts          uploads: Vercel Blob in production, .data/uploads locally
 components/studio/    the configurator: 3D/2D viewer, garment builder, textures, checkout
 components/TechSheet  the job sheet shared by the portal and the admin
 public/models/b001/   the B-001 garment (CLO3D glTF export)
-public/brand/         the PC monogram
+public/brand/         the PC monogram (solid + outline)
 ```
 
 ### 3D garments

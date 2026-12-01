@@ -137,7 +137,7 @@ export default function SiteHeader() {
               </a>
             )}
           </div>
-          <Monogram className="h-[72px]" />
+          <Monogram outline className="h-[72px]" />
         </div>
       </aside>
     </>
