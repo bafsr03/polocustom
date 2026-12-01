@@ -33,7 +33,8 @@ import type { Focus2D, Mode, View, ViewerHandle } from "./TeeViewer";
 import { FONT_STYLE, textAspect } from "./textures";
 import { ACCEPT, download, loadImage, prepareArtwork } from "./upload";
 
-export type Asset = { file: File; img: HTMLImageElement; url: string };
+/** `file` is what the preview uses; `original` is exactly what the customer uploaded, which the workshop gets. */
+export type Asset = { file: File; original: File; img: HTMLImageElement; url: string };
 
 // three.js is the heaviest thing on the page: load it after the page is interactive, not in the first bundle.
 const TeeViewer = dynamic(() => import("./TeeViewer"), {
@@ -141,7 +142,7 @@ export default function Studio({ mpEnabled, whatsapp }: { mpEnabled: boolean; wh
         const file = await prepareArtwork(raw);
         const { img, url, aspect } = await loadImage(file);
         const id = uid();
-        setAssets((a) => ({ ...a, [id]: { file, img, url } }));
+        setAssets((a) => ({ ...a, [id]: { file, original: raw, img, url } }));
         const p = PRESETS[side][0];
         addLayer(side, { id, kind: "image", name: raw.name, x: p.x, y: p.y, w: fitWidth(side, p.w, aspect), aspect, rot: 0 });
       } catch (e) {

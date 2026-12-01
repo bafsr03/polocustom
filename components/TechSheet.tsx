@@ -2,23 +2,17 @@
 import { Mockup, fmtDate } from "@/components/ui";
 import { colorById, FABRICS, FITS, SIDE_LABEL, SIDES, SIZES, TECHNIQUES } from "@/lib/catalog";
 import { layerHeight, sideExtent } from "@/lib/design";
+import { QC_CHECKS as QC } from "@/lib/jobpack";
 import { dueDate } from "@/lib/orders";
 import type { Order } from "@/lib/types";
-
-const QC = [
-  "Medidas de largo y ancho dentro de ±1 cm de la tabla",
-  "Estampado centrado y a la altura indicada (medir desde el hombro)",
-  "Colores fieles a las vistas; sin manchas, grietas ni fantasmas",
-  "Costuras parejas, sin hilos sueltos; cuello sin deformar",
-  "Planchado, doblado y embolsado individual con etiqueta de talla",
-];
 
 const where = (x: number, y: number) => {
   const side = Math.abs(x) < 0.5 ? "centrado" : `${Math.abs(x).toFixed(1)} cm a la ${x > 0 ? "derecha" : "izquierda"} del centro`;
   return `${side}; centro del diseño a ${y.toFixed(1)} cm bajo el hombro`;
 };
 
-export default function TechSheet({ o }: { o: Order }) {
+/** `files` is the download route for this viewer (portal or admin): originals come from it under their real names. */
+export default function TechSheet({ o, files }: { o: Order; files: string }) {
   const d = o.design;
   const fit = FITS[d.fit];
   const color = colorById(d.color);
@@ -100,8 +94,8 @@ export default function TechSheet({ o }: { o: Order }) {
                   </p>
                 </div>
                 {l.src && (
-                  <a href={l.src} download target="_blank" rel="noreferrer" className="no-print inline-flex h-8 items-center rounded-md border border-line px-3 text-[13px] font-semibold hover:border-ink/40">
-                    Descargar archivo
+                  <a href={`${files}?capa=${encodeURIComponent(l.id)}`} download className="no-print inline-flex h-8 items-center rounded-md border border-line px-3 text-[13px] font-semibold hover:border-ink/40">
+                    Descargar original
                   </a>
                 )}
               </div>

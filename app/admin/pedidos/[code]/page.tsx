@@ -169,8 +169,13 @@ export default async function AdminOrder({ params }: PageProps<"/admin/pedidos/[
       )}
 
       <section>
-        <h2 className="mb-3 text-[20px] font-display tracking-tight">Ficha técnica</h2>
-        <TechSheet o={o} />
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[20px] font-display tracking-tight">Ficha técnica</h2>
+          <a href={`/admin/pedidos/${o.code}/archivos`} download className="no-print inline-flex h-9 items-center rounded-md border border-line px-3.5 text-[13px] font-semibold hover:border-ink/40">
+            Descargar ficha y archivos (.zip)
+          </a>
+        </div>
+        <TechSheet o={o} files={`/admin/pedidos/${o.code}/archivos`} />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">

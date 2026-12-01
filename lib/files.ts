@@ -8,6 +8,8 @@ import { put } from "@vercel/blob";
 export const UPLOAD_DIR = path.join(process.cwd(), ".data", "uploads");
 // Vercel functions accept request bodies up to 4.5 MB; the studio shrinks anything larger before sending.
 export const MAX_UPLOAD = 4.4 * 1024 * 1024;
+// Original artwork goes from the browser straight to Blob, so it can be much larger.
+export const MAX_ORIGINAL = 60 * 1024 * 1024;
 
 export const ALLOWED_TYPES: Record<string, string> = {
   "image/png": "png",

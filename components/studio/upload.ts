@@ -1,13 +1,19 @@
 // Getting artwork into the studio and onto the server. Browser-only.
+import { upload } from "@vercel/blob/client";
 
 export const ACCEPT = "image/png,image/jpeg,image/webp,image/svg+xml";
 const LIMIT = 4.4 * 1024 * 1024;
+// Keep in step with MAX_ORIGINAL in lib/files.ts.
+const ORIGINAL_LIMIT = 60 * 1024 * 1024;
 
-/** Shrinks oversized rasters so each upload fits a serverless request (4.5 MB). Vectors pass as they are. */
+/**
+ * A lighter copy of oversized rasters for the on-screen preview and as a fallback upload.
+ * The customer's original is kept and sent as it is (see uploadOriginal). Vectors pass as they are.
+ */
 export async function prepareArtwork(file: File): Promise<File> {
   if (!ACCEPT.split(",").includes(file.type)) throw new Error("Sube un PNG, JPG, WEBP o SVG.");
-  if (file.size <= LIMIT) return file;
-  if (file.type === "image/svg+xml") throw new Error("Ese SVG pesa más de 4 MB. Simplifícalo o expórtalo como PNG.");
+  if (file.size > ORIGINAL_LIMIT) throw new Error("Ese archivo pesa más de 60 MB. Expórtalo más liviano.");
+  if (file.size <= LIMIT || file.type === "image/svg+xml") return file;
 
   const bitmap = await createImageBitmap(file);
   let max = 4200;
@@ -43,6 +49,27 @@ export async function uploadFile(file: Blob, name: string, kind: "arte" | "mocku
   const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!res.ok || !data.url) throw new Error(data.error ?? "No pudimos subir un archivo. Inténtalo otra vez.");
   return data.url;
+}
+
+/**
+ * Sends the customer's original artwork, untouched, so the workshop prints from the real file.
+ * Small files go through our API; larger ones go straight to Vercel Blob. If that isn't possible
+ * (local development without Blob), the lighter copy is sent instead.
+ */
+export async function uploadOriginal(original: File, light: File): Promise<string> {
+  if (original.size <= LIMIT) return uploadFile(original, original.name, "arte");
+  try {
+    const blob = await upload(`arte/${original.name}`, original, {
+      access: "public",
+      handleUploadUrl: "/api/uploads/original",
+      contentType: original.type,
+      multipart: original.size > 20 * 1024 * 1024,
+    });
+    return blob.url;
+  } catch {
+    if (light.size > LIMIT) throw new Error("No pudimos subir tu archivo original. Inténtalo otra vez.");
+    return uploadFile(light, light.name, "arte");
+  }
 }
 
 export function download(blob: Blob, filename: string) {

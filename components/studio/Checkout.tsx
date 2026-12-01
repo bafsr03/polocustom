@@ -8,7 +8,7 @@ import type { Design } from "@/lib/design";
 import { quote, soles } from "@/lib/pricing";
 import type { Asset } from "./Studio";
 import type { ViewerHandle } from "./TeeViewer";
-import { uploadFile } from "./upload";
+import { uploadFile, uploadOriginal } from "./upload";
 
 type Fields = { name: string; phone: string; email: string; company: string; district: string; address: string; neededBy: string; notes: string };
 
@@ -75,7 +75,7 @@ export default function Checkout(props: {
           if (l.kind !== "image" || uploaded[l.id]) continue;
           const a = assets[l.id];
           if (!a) throw new Error("Falta un archivo de diseño. Vuelve a subirlo.");
-          uploaded[l.id] = await uploadFile(a.file, a.file.name, "arte");
+          uploaded[l.id] = await uploadOriginal(a.original, a.file);
         }
       }
       const finalDesign: Design = {

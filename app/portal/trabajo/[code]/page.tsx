@@ -60,6 +60,9 @@ export default async function Job({ params }: PageProps<"/portal/trabajo/[code]"
                 Terminé: enviar a control de calidad
               </Act>
             )}
+            <a href={`/portal/trabajo/${o.code}/archivos`} download className="btn border border-paper/35 text-paper hover:border-paper">
+              Descargar ficha y archivos (.zip)
+            </a>
             <PrintButton className="btn border border-paper/35 text-paper hover:border-paper" />
           </div>
         </div>
@@ -67,7 +70,7 @@ export default async function Job({ params }: PageProps<"/portal/trabajo/[code]"
 
       <div className="mx-auto max-w-[1300px] px-5 pb-24 md:px-12">
       <div className="mt-8">
-        <TechSheet o={o} />
+        <TechSheet o={o} files={`/portal/trabajo/${o.code}/archivos`} />
       </div>
       </div>
     </main>
