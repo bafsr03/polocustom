@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
+import KeepOrder from "@/components/orders/KeepOrder";
 import { btn, Chip, fmtDate, Mockup, WhatsAppLink } from "@/components/ui";
 import { colorById, FABRICS, FITS, SHIPPING, SIZES, TECHNIQUES } from "@/lib/catalog";
 import { dueDate, getOrder, settle } from "@/lib/orders";
@@ -14,7 +15,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/pe
   const { code } = await params;
   const { nuevo } = await searchParams;
   let order = await getOrder(code);
-  if (!order) notFound();
+  // A mistyped or old link: send them to tracking with the code prefilled rather than a dead end.
+  if (!order) redirect(`/seguimiento?codigo=${encodeURIComponent(code.slice(0, 40))}`);
 
   // Back from Mercado Pago before the webhook arrived: ask Mercado Pago directly.
   if (order.status === "por_pagar" && process.env.MP_ACCESS_TOKEN) {
@@ -99,6 +101,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/pe
               <button className={`${btn.primary} w-full`}>Pagar {soles(order.quote.total)} con Mercado Pago</button>
             </form>
           )}
+          <KeepOrder code={order.code} url={`${(process.env.SITE_URL ?? "https://polocustom.vercel.app").replace(/\/$/, "")}/pedido/${order.code}`} />
           {wa && (
             <WhatsAppLink phone={wa} text={`Hola, consulto por mi pedido ${order.code}`} className={`${btn.ghost} w-full`}>
               Escribir por WhatsApp

@@ -6,11 +6,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useRecentOrders } from "./orders/recent";
 import { Logo, Monogram } from "./ui";
 
 const LINKS = [
   { href: "/", label: "Inicio" },
   { href: "/studio", label: "Diseñar mi polo" },
+  { href: "/seguimiento", label: "Seguir mi pedido" },
   { href: "/talleres", label: "Para talleres" },
   { href: "/portal", label: "Portal partners" },
 ];
@@ -23,6 +25,7 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [lifted, setLifted] = useState(false);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const lastOrder = useRecentOrders()[0];
 
   useEffect(() => {
     const onScroll = () => setLifted(window.scrollY > 24);
@@ -126,6 +129,21 @@ export default function SiteHeader() {
             );
           })}
         </ul>
+
+        {lastOrder && (
+          <Link
+            href={`/pedido/${lastOrder.code}`}
+            onClick={() => setOpen(false)}
+            className={`mt-8 flex items-center justify-between rounded-lg border border-line px-4 py-3 transition-[opacity,transform,border-color] duration-700 ease-[var(--ease-out)] hover:border-ink ${open ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0"}`}
+            style={{ transitionDelay: open ? `${180 + LINKS.length * 70}ms` : "0ms" }}
+          >
+            <span>
+              <span className="label block">Tu último pedido</span>
+              <span className="font-mono text-[15px] font-semibold">{lastOrder.code}</span>
+            </span>
+            <span aria-hidden>→</span>
+          </Link>
+        )}
 
         <div className="mt-auto flex items-end justify-between gap-6 pt-10">
           <div className="text-[12.5px] uppercase leading-relaxed tracking-[0.03em] [font-stretch:115%]">

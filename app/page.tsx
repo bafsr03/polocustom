@@ -200,6 +200,9 @@ export default function Home() {
               <Link href="/studio" className="link-draw">
                 Diseñar
               </Link>
+              <Link href="/seguimiento" className="link-draw">
+                Seguir mi pedido
+              </Link>
               <Link href="/talleres" className="link-draw">
                 Talleres
               </Link>
